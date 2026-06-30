@@ -1,0 +1,89 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && 
+        request.auth.token.email == "grunewaldtheo9@gmail.com" && 
+        request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // User validation
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt'])
+        && data.uid is string && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 128
+        && data.uid == request.auth.uid;
+    }
+
+    // Favorite validation
+    function isValidFavorite(data) {
+      return data.keys().hasAll(['userId', 'soundId', 'soundName', 'createdAt'])
+        && data.userId is string && data.userId.size() <= 128
+        && data.soundId is string && data.soundId.size() <= 128
+        && data.soundName is string && data.soundName.size() <= 256
+        && data.userId == request.auth.uid;
+    }
+
+    // Download validation
+    function isValidDownload(data) {
+      return data.keys().hasAll(['soundId', 'soundName', 'createdAt'])
+        && data.soundId is string && data.soundId.size() <= 128
+        && data.soundName is string && data.soundName.size() <= 256
+        && (!('userId' in data) || data.userId == null || (isSignedIn() && data.userId == request.auth.uid));
+    }
+
+    // Search validation
+    function isValidSearch(data) {
+      return data.keys().hasAll(['query', 'createdAt'])
+        && data.query is string && data.query.size() <= 256
+        && (!('userId' in data) || data.userId == null || (isSignedIn() && data.userId == request.auth.uid));
+    }
+
+    // Match rules
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if (isOwner(userId) || isAdmin()) 
+        && isValidUser(request.resource.data)
+        && (request.resource.data.isSuspended == resource.data.isSuspended || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /favorites/{favoriteId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidFavorite(request.resource.data) && isValidId(favoriteId);
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    match /downloads/{downloadId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidDownload(request.resource.data) && isValidId(downloadId);
+      allow delete: if isAdmin();
+    }
+
+    match /searches/{searchId} {
+      allow read: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidSearch(request.resource.data) && isValidId(searchId);
+      allow delete: if isAdmin();
+    }
+  }
+}

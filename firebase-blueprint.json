@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "User account and profile details",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "The unique user ID" },
+        "displayName": { "type": "string", "description": "User's display name" },
+        "email": { "type": "string", "description": "User's email address" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Account creation timestamp" },
+        "preferences": { "type": "object", "description": "User preferred language and dark mode settings" },
+        "isSuspended": { "type": "boolean", "description": "Whether user is suspended by admin" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "Favorite": {
+      "title": "Favorite Sound",
+      "description": "User favorite sound reference",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner user ID" },
+        "soundId": { "type": "string", "description": "The FreeSound sound ID" },
+        "soundName": { "type": "string", "description": "Name of the favorite sound" },
+        "soundDuration": { "type": "number", "description": "Duration in seconds" },
+        "soundTags": { "type": "array", "description": "List of tags for this sound" },
+        "soundPreviewUrl": { "type": "string", "description": "The preview URL for playback" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Timestamp when favorited" }
+      },
+      "required": ["userId", "soundId", "soundName", "createdAt"]
+    },
+    "Download": {
+      "title": "Download Log",
+      "description": "Logs when a sound is downloaded by a user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "User ID of downloader (or anonymous)" },
+        "soundId": { "type": "string", "description": "The downloaded FreeSound ID" },
+        "soundName": { "type": "string", "description": "Name of the sound downloaded" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Download timestamp" }
+      },
+      "required": ["soundId", "soundName", "createdAt"]
+    },
+    "Search": {
+      "title": "Search Query Log",
+      "description": "Logs of user search terms",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "User ID who searched (or anonymous)" },
+        "query": { "type": "string", "description": "The query text" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Search timestamp" }
+      },
+      "required": ["query", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "User",
+      "description": "User accounts collection"
+    },
+    "favorites/{favoriteId}": {
+      "schema": "Favorite",
+      "description": "User favorites collection"
+    },
+    "downloads/{downloadId}": {
+      "schema": "Download",
+      "description": "Download analytics log collection"
+    },
+    "searches/{searchId}": {
+      "schema": "Search",
+      "description": "Search history log collection"
+    }
+  }
+}
